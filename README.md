@@ -230,7 +230,7 @@ TOP_K_RETRIEVAL = 6                            # Products fetched per RAG query
 # From your project folder
 git init
 git add app.py config.py eda_analysis.py ml_pipeline.py rag_agent.py \
-        requirements.txt Procfile products-1000.csv
+        requirements.txt Procfile render.yaml products-1000.csv
 git commit -m "Initial commit — Product Analytics App"
 
 # Create a new repo on github.com, then:
@@ -286,8 +286,12 @@ In your Render service dashboard → **Environment** tab → **Add Environment V
 Click **Create Web Service**. Render will:
 1. Clone your repo
 2. Run `pip install -r requirements.txt` (~2–3 min)
-3. Start `python app.py` — the app builds the FAISS index on first boot (~1–2 min)
-4. Assign a public URL like `https://product-analytics-app.onrender.com`
+3. Start `python app.py` — the Gradio server binds the port **immediately** (< 5 s), passing Render's port-scan check
+4. Heavy work (ML training, FAISS index) finishes in the background (~1–2 min)
+5. The browser shows a "⏳ Loading..." banner until everything is ready, then the full UI appears automatically
+6. Assign a public URL like `https://product-analytics-app.onrender.com`
+
+> **Why the port binds instantly:** The app uses a background thread for all heavy initialization. The Gradio HTTP server starts right away so Render detects the open port within its ~60 s window.
 
 > **First request cold start:** Render free-tier instances spin down after 15 min of inactivity. The first request after sleep triggers a ~30 s wake-up. Paid tiers stay always-on.
 
