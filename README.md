@@ -213,6 +213,107 @@ TOP_K_RETRIEVAL = 6                            # Products fetched per RAG query
 
 ---
 
+## Deploying to Render
+
+### Prerequisites
+- A free [Render](https://render.com) account
+- The project pushed to a **GitHub** repository (public or private)
+- Your `GROQ_API_KEY`
+
+> **Do not commit your `.env` file or API key to Git.** Render injects secrets via environment variables in the dashboard.
+
+---
+
+### Step 1 — Push to GitHub
+
+```bash
+# From your project folder
+git init
+git add app.py config.py eda_analysis.py ml_pipeline.py rag_agent.py \
+        requirements.txt Procfile products-1000.csv
+git commit -m "Initial commit — Product Analytics App"
+
+# Create a new repo on github.com, then:
+git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO_NAME.git
+git branch -M main
+git push -u origin main
+```
+
+Make sure `.env` is listed in `.gitignore`:
+
+```
+# .gitignore
+.env
+__pycache__/
+*.pyc
+venv/
+```
+
+---
+
+### Step 2 — Create a Web Service on Render
+
+1. Go to **[dashboard.render.com](https://dashboard.render.com)** → click **New +** → **Web Service**
+2. Connect your GitHub account and select the repository
+3. Fill in the service settings:
+
+| Setting | Value |
+|---|---|
+| **Name** | `product-analytics-app` (or any name) |
+| **Region** | Choose closest to your users |
+| **Branch** | `main` |
+| **Runtime** | `Python 3` |
+| **Build Command** | `pip install -r requirements.txt` |
+| **Start Command** | `python app.py` |
+| **Instance Type** | **Standard** (512 MB RAM minimum; the embedding model needs ~400 MB) |
+
+> Free tier (512 MB RAM) may be tight. If you see OOM errors, upgrade to **Standard ($7/month)**.
+
+---
+
+### Step 3 — Add the Environment Variable
+
+In your Render service dashboard → **Environment** tab → **Add Environment Variable**:
+
+| Key | Value |
+|---|---|
+| `GROQ_API_KEY` | `gsk_...your_key_here...` |
+
+---
+
+### Step 4 — Deploy
+
+Click **Create Web Service**. Render will:
+1. Clone your repo
+2. Run `pip install -r requirements.txt` (~2–3 min)
+3. Start `python app.py` — the app builds the FAISS index on first boot (~1–2 min)
+4. Assign a public URL like `https://product-analytics-app.onrender.com`
+
+> **First request cold start:** Render free-tier instances spin down after 15 min of inactivity. The first request after sleep triggers a ~30 s wake-up. Paid tiers stay always-on.
+
+---
+
+### Step 5 — Verify
+
+Once the status shows **Live**, open your Render URL. You should see all three tabs:
+- 📊 EDA Analysis
+- 🤖 Machine Learning
+- 💬 AI Product Assistant
+
+---
+
+### Updating the App
+
+Every `git push` to `main` triggers an automatic redeploy on Render (auto-deploy is on by default).
+
+```bash
+git add .
+git commit -m "Your update message"
+git push
+```
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |

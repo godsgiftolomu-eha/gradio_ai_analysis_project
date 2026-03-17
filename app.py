@@ -503,9 +503,15 @@ demo = gr.TabbedInterface(
 
 
 if __name__ == "__main__":
+    import os
+
+    # Render (and most cloud platforms) inject a PORT environment variable.
+    # Fall back to 7860 for local development.
+    port = int(os.environ.get("PORT", 7860))
+
     demo.launch(
-        server_name="0.0.0.0",   # accessible on the local network
-        server_port=7860,
-        share=False,             # set True to get a public Gradio URL
+        server_name="0.0.0.0",   # bind to all interfaces — required on Render
+        server_port=port,
+        share=False,
         show_error=True,
     )
